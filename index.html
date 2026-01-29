@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="vi" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ester Matching Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    * {
+      font-family: 'Comfortaa', cursive;
+    }
+    .title-font {
+      font-family: 'Poppins', sans-serif;
+    }
+    .card {
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .card:hover:not(.matched):not(.disabled) {
+      transform: translateY(-6px) scale(1.03);
+      box-shadow: 0 12px 24px rgba(0,0,0,0.15);
+    }
+    .card.selected {
+      transform: scale(1.08);
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.6);
+    }
+    .card.matched {
+      opacity: 0.4;
+      pointer-events: none;
+      transform: scale(0.95);
+    }
+    .card.disabled {
+      pointer-events: none;
+    }
+    sub {
+      font-size: 0.68em;
+      vertical-align: sub;
+    }
+    @keyframes pulse-success {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+      50% { transform: scale(1.1); box-shadow: 0 0 0 15px rgba(34, 197, 94, 0); }
+    }
+    .success {
+      animation: pulse-success 0.6s ease-out;
+    }
+    @keyframes shake-error {
+      0%, 100% { transform: translateX(0); }
+      10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); }
+      20%, 40%, 60%, 80% { transform: translateX(8px); }
+    }
+    .error {
+      animation: shake-error 0.5s ease-out;
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.6);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .fade-in {
+      animation: fadeIn 0.4s ease-out;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .slide-up {
+      animation: slideUp 0.5s ease-out;
+    }
+    .example-card {
+      min-height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full w-full bg-gradient-to-br from-sky-50 via-indigo-50 to-purple-50">
+  <div id="app" class="h-full w-full overflow-auto"><!-- Welcome Screen -->
+   <div id="welcome-screen" class="min-h-full w-full flex items-center justify-center p-4 md:p-6">
+    <div class="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl p-6 md:p-10 max-w-3xl w-full border-4 border-purple-200">
+     <div class="text-center mb-6">
+      <div class="text-6xl md:text-7xl mb-4">
+       🧪
+      </div>
+      <h1 id="welcome-title" class="title-font text-3xl md:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 mb-2">Ghép Cặp Ester</h1>
+      <p class="text-gray-600 text-base md:text-lg">Trò chơi hóa học thú vị</p>
+     </div>
+     <div class="bg-gradient-to-br from-blue-50 to-purple-50 rounded-2xl p-5 md:p-6 mb-6 border-2 border-indigo-200">
+      <h2 id="instruction-title" class="title-font text-xl md:text-2xl font-bold text-indigo-700 mb-4 flex items-center gap-2"><span class="text-2xl md:text-3xl">📖</span> Cách chơi</h2>
+      <div class="space-y-3">
+       <div class="flex items-start gap-3"><span class="flex-shrink-0 w-7 h-7 md:w-8 md:h-8 bg-blue-500 text-white rounded-full flex items-center justify-center font-bold text-xs md:text-sm">1</span>
+        <p id="instruction-1" class="text-gray-700 font-semibold pt-1 text-sm md:text-base">Tất cả thẻ hiển thị nội dung ngay từ đầu</p>
+       </div>
+       <div class="flex items-start gap-3"><span class="flex-shrink-0 w-7 h-7 md:w-8 md:h-8 bg-purple-500 text-white rounded-full flex items-center justify-center font-bold text-xs md:text-sm">2</span>
+        <p id="instruction-2" class="text-gray-700 font-semibold pt-1 text-sm md:text-base">Nhấp chọn 2 thẻ liên tiếp để ghép cặp</p>
+       </div>
+       <div class="flex items-start gap-3"><span class="flex-shrink-0 w-7 h-7 md:w-8 md:h-8 bg-pink-500 text-white rounded-full flex items-center justify-center font-bold text-xs md:text-sm">3</span>
+        <p id="instruction-3" class="text-gray-700 font-semibold pt-1 text-sm md:text-base">Ghép công thức (xanh) với tên gọi (hồng) phù hợp</p>
+       </div>
+      </div>
+     </div>
+     <div class="mb-6">
+      <p class="text-center text-gray-700 font-semibold mb-3 text-sm md:text-base">Ví dụ cặp thẻ:</p>
+      <div class="grid grid-cols-2 gap-3 md:gap-4 max-w-md mx-auto">
+       <div class="example-card bg-gradient-to-br from-blue-200 to-blue-300 rounded-xl p-3 md:p-4 text-center border-3 border-blue-400 shadow-lg">
+        <div class="text-xl md:text-2xl mb-1">
+         📘
+        </div>
+        <p class="font-bold text-gray-800 text-xs md:text-sm leading-tight">CH<sub>3</sub>COOCH<sub>3</sub></p>
+        <p class="text-xs text-blue-700 mt-1 font-semibold">Công thức</p>
+       </div>
+       <div class="example-card bg-gradient-to-br from-pink-200 to-pink-300 rounded-xl p-3 md:p-4 text-center border-3 border-pink-400 shadow-lg">
+        <div class="text-xl md:text-2xl mb-1">
+         💗
+        </div>
+        <p class="font-bold text-gray-800 text-xs md:text-sm">Methyl acetate</p>
+        <p class="text-xs text-pink-700 mt-1 font-semibold">Tên gọi</p>
+       </div>
+      </div>
+     </div><button id="start-btn" class="w-full title-font bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 text-white text-xl md:text-2xl font-bold py-4 md:py-5 px-6 md:px-8 rounded-2xl hover:shadow-2xl transition-all duration-300 hover:scale-105"> 🎮 Bắt đầu chơi </button>
+    </div>
+   </div><!-- Game Screen -->
+   <div id="game-screen" class="hidden min-h-full w-full p-3 md:p-6"><!-- Header -->
+    <div class="text-center mb-4 md:mb-6 slide-up">
+     <h1 id="game-title" class="title-font text-2xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-pink-600 mb-3 md:mb-4">🧪 Ghép Cặp Ester 🎯</h1>
+     <div class="flex justify-center gap-2 md:gap-4 text-xs md:text-base flex-wrap">
+      <div class="bg-white/90 backdrop-blur px-3 md:px-5 py-2 md:py-3 rounded-xl md:rounded-2xl shadow-lg border-2 border-blue-200"><span class="text-gray-600 font-semibold">🏆 Điểm:</span> <span id="score" class="font-bold text-blue-600 ml-1 md:ml-2 text-base md:text-xl">0</span>
+      </div>
+      <div class="bg-white/90 backdrop-blur px-3 md:px-5 py-2 md:py-3 rounded-xl md:rounded-2xl shadow-lg border-2 border-green-200"><span class="text-gray-600 font-semibold">✅ Cặp:</span> <span id="matches" class="font-bold text-green-600 ml-1 md:ml-2 text-base md:text-xl">0</span> <span class="text-gray-400 text-sm md:text-lg">/10</span>
+      </div>
+      <div class="bg-white/90 backdrop-blur px-3 md:px-5 py-2 md:py-3 rounded-xl md:rounded-2xl shadow-lg border-2 border-orange-200"><span class="text-gray-600 font-semibold">⏱️ Lượt:</span> <span id="moves" class="font-bold text-orange-600 ml-1 md:ml-2 text-base md:text-xl">0</span>
+      </div>
+     </div>
+    </div><!-- Game Board -->
+    <div id="game-board" class="grid grid-cols-4 md:grid-cols-5 gap-2 md:gap-3 max-w-6xl mx-auto mb-4 md:mb-6"><!-- Cards will be generated here -->
+    </div><!-- Reset Button -->
+    <div class="text-center"><button id="reset-btn" class="title-font bg-gradient-to-r from-orange-400 to-red-500 text-white text-base md:text-lg font-bold py-2 md:py-3 px-6 md:px-8 rounded-xl hover:shadow-xl transition-all duration-300 hover:scale-105"> 🔄 Chơi lại </button>
+    </div>
+   </div><!-- Win Modal -->
+   <div id="win-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-3xl p-6 md:p-10 text-center shadow-2xl max-w-md w-full border-4 border-yellow-300 fade-in">
+     <div class="text-6xl md:text-7xl mb-4">
+      🎉
+     </div>
+     <h2 class="title-font text-2xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-500 to-orange-500 mb-3">Xuất sắc!</h2>
+     <p class="text-gray-700 text-base md:text-lg mb-5 md:mb-6 font-semibold">Bạn đã ghép đúng tất cả!</p>
+     <div class="bg-gradient-to-r from-blue-50 to-purple-50 rounded-2xl p-4 md:p-5 mb-5 md:mb-6 border-2 border-purple-200">
+      <p class="text-gray-600 mb-2 text-sm md:text-base">Kết quả của bạn:</p>
+      <p class="text-xl md:text-2xl font-bold text-purple-600 mb-1">🏆 <span id="final-score">0</span> điểm</p>
+      <p class="text-base md:text-lg font-semibold text-gray-600">⏱️ <span id="final-moves">0</span> lượt chơi</p>
+     </div><button id="play-again" class="title-font w-full bg-gradient-to-r from-green-500 to-teal-500 text-white text-lg md:text-xl font-bold py-3 md:py-4 px-6 md:px-8 rounded-2xl hover:shadow-xl transition-all duration-300 hover:scale-105"> 🎮 Chơi lại </button>
+    </div>
+   </div>
+  </div>
+  <script>
+    // Ester data
+    const esterData = [
+      { formula: 'CH<sub>3</sub>COOCH<sub>3</sub>', name: 'Methyl acetate' },
+      { formula: 'HCOOCH<sub>3</sub>', name: 'Methyl formate' },
+      { formula: 'CH<sub>3</sub>COOC<sub>2</sub>H<sub>5</sub>', name: 'Ethyl acetate' },
+      { formula: 'C<sub>2</sub>H<sub>5</sub>COOCH<sub>3</sub>', name: 'Methyl propanoate' },
+      { formula: 'CH<sub>3</sub>COOCH=CH<sub>2</sub>', name: 'Vinyl acetate' },
+      { formula: 'HCOOCH<sub>2</sub>CH=CH<sub>2</sub>', name: 'Allyl formate' },
+      { formula: 'CH<sub>3</sub>COOC<sub>6</sub>H<sub>5</sub>', name: 'Phenyl acetate' },
+      { formula: 'CH<sub>3</sub>COOCH<sub>2</sub>C<sub>6</sub>H<sub>5</sub>', name: 'Benzyl acetate' },
+      { formula: 'CH<sub>2</sub>=C(CH<sub>3</sub>)COOCH<sub>3</sub>', name: 'Methyl methacrylate' },
+      { formula: 'CH<sub>3</sub>COOCH<sub>2</sub>CH<sub>2</sub>CH(CH<sub>3</sub>)<sub>2</sub>', name: 'Isoamyl acetate' }
+    ];
+
+    // Game state
+    let cards = [];
+    let selectedCards = [];
+    let matchedPairs = 0;
+    let score = 0;
+    let moves = 0;
+    let canSelect = true;
+
+    // Default config
+    const defaultConfig = {
+      game_title: 'Ghép Cặp Ester',
+      instruction_title: 'Cách chơi',
+      instruction_1: 'Tất cả thẻ hiển thị nội dung ngay từ đầu',
+      instruction_2: 'Nhấp chọn 2 thẻ liên tiếp để ghép cặp',
+      instruction_3: 'Ghép công thức (xanh) với tên gọi (hồng) phù hợp',
+      button_text: 'Bắt đầu chơi'
+    };
+
+    // Initialize game
+    function initGame() {
+      cards = [];
+      selectedCards = [];
+      matchedPairs = 0;
+      score = 0;
+      moves = 0;
+      canSelect = true;
+
+      esterData.forEach((ester, index) => {
+        cards.push({
+          id: `formula-${index}`,
+          pairId: index,
+          type: 'formula',
+          content: ester.formula,
+          matched: false
+        });
+        cards.push({
+          id: `name-${index}`,
+          pairId: index,
+          type: 'name',
+          content: ester.name,
+          matched: false
+        });
+      });
+
+      shuffleArray(cards);
+      renderBoard();
+      updateUI();
+      document.getElementById('win-modal').classList.add('hidden');
+    }
+
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+    }
+
+    function renderBoard() {
+      const board = document.getElementById('game-board');
+      board.innerHTML = '';
+
+      cards.forEach((card, index) => {
+        const cardEl = document.createElement('div');
+        cardEl.className = 'card aspect-[3/4] min-h-[85px] md:min-h-[95px]';
+        cardEl.dataset.index = index;
+        
+        const isFormula = card.type === 'formula';
+        const bgColor = isFormula ? 'from-blue-200 to-blue-300' : 'from-pink-200 to-pink-300';
+        const borderColor = isFormula ? 'border-blue-400' : 'border-pink-400';
+        const emoji = isFormula ? '📘' : '💗';
+        
+        cardEl.innerHTML = `
+          <div class="w-full h-full rounded-xl md:rounded-2xl bg-gradient-to-br ${bgColor} flex flex-col items-center justify-center p-2 md:p-3 shadow-lg border-3 ${borderColor} transition-all duration-300">
+            <div class="text-xl md:text-2xl mb-1">${emoji}</div>
+            <div class="text-xs md:text-sm font-bold text-gray-800 text-center leading-tight">${card.content}</div>
+          </div>
+        `;
+
+        cardEl.addEventListener('click', () => selectCard(index));
+        board.appendChild(cardEl);
+      });
+    }
+
+    function selectCard(index) {
+      if (!canSelect) return;
+      
+      const card = cards[index];
+      const cardEl = document.querySelectorAll('.card')[index];
+
+      if (card.matched || selectedCards.some(sc => sc.index === index)) return;
+
+      cardEl.classList.add('selected');
+      selectedCards.push({ index, card });
+
+      if (selectedCards.length === 2) {
+        canSelect = false;
+        moves++;
+        updateUI();
+        
+        // Disable all cards temporarily
+        document.querySelectorAll('.card').forEach(el => el.classList.add('disabled'));
+        
+        checkMatch();
+      }
+    }
+
+    function checkMatch() {
+      const [first, second] = selectedCards;
+      const firstEl = document.querySelectorAll('.card')[first.index];
+      const secondEl = document.querySelectorAll('.card')[second.index];
+
+      if (first.card.pairId === second.card.pairId && first.card.type !== second.card.type) {
+        // Match found!
+        setTimeout(() => {
+          firstEl.classList.remove('selected');
+          secondEl.classList.remove('selected');
+          firstEl.classList.add('matched', 'success');
+          secondEl.classList.add('matched', 'success');
+          first.card.matched = true;
+          second.card.matched = true;
+          matchedPairs++;
+          score += 100;
+          updateUI();
+          selectedCards = [];
+          canSelect = true;
+          
+          // Re-enable cards
+          document.querySelectorAll('.card').forEach(el => el.classList.remove('disabled'));
+
+          if (matchedPairs === 10) {
+            setTimeout(showWinModal, 800);
+          }
+        }, 600);
+      } else {
+        // No match
+        setTimeout(() => {
+          firstEl.classList.add('error');
+          secondEl.classList.add('error');
+          score = Math.max(0, score - 10);
+          updateUI();
+          
+          setTimeout(() => {
+            firstEl.classList.remove('selected', 'error');
+            secondEl.classList.remove('selected', 'error');
+            selectedCards = [];
+            canSelect = true;
+            
+            // Re-enable cards
+            document.querySelectorAll('.card').forEach(el => el.classList.remove('disabled'));
+          }, 600);
+        }, 1000);
+      }
+    }
+
+    function updateUI() {
+      document.getElementById('score').textContent = score;
+      document.getElementById('matches').textContent = matchedPairs;
+      document.getElementById('moves').textContent = moves;
+    }
+
+    function showWinModal() {
+      document.getElementById('final-score').textContent = score;
+      document.getElementById('final-moves').textContent = moves;
+      document.getElementById('win-modal').classList.remove('hidden');
+    }
+
+    function showGameScreen() {
+      document.getElementById('welcome-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+      initGame();
+    }
+
+    // Event listeners
+    document.getElementById('start-btn').addEventListener('click', showGameScreen);
+    document.getElementById('reset-btn').addEventListener('click', initGame);
+    document.getElementById('play-again').addEventListener('click', () => {
+      document.getElementById('win-modal').classList.add('hidden');
+      initGame();
+    });
+
+    // Element SDK
+    async function onConfigChange(config) {
+      const welcomeTitle = config.game_title || defaultConfig.game_title;
+      const gameTitle = config.game_title || defaultConfig.game_title;
+      const instructionTitle = config.instruction_title || defaultConfig.instruction_title;
+      const instruction1 = config.instruction_1 || defaultConfig.instruction_1;
+      const instruction2 = config.instruction_2 || defaultConfig.instruction_2;
+      const instruction3 = config.instruction_3 || defaultConfig.instruction_3;
+      const buttonText = config.button_text || defaultConfig.button_text;
+
+      document.getElementById('welcome-title').textContent = welcomeTitle;
+      document.getElementById('game-title').textContent = `🧪 ${gameTitle} 🎯`;
+      document.getElementById('instruction-title').innerHTML = `<span class="text-2xl md:text-3xl">📖</span> ${instructionTitle}`;
+      document.getElementById('instruction-1').textContent = instruction1;
+      document.getElementById('instruction-2').textContent = instruction2;
+      document.getElementById('instruction-3').textContent = instruction3;
+      document.getElementById('start-btn').textContent = `🎮 ${buttonText}`;
+    }
+
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      };
+    }
+
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ['game_title', config.game_title || defaultConfig.game_title],
+        ['instruction_title', config.instruction_title || defaultConfig.instruction_title],
+        ['instruction_1', config.instruction_1 || defaultConfig.instruction_1],
+        ['instruction_2', config.instruction_2 || defaultConfig.instruction_2],
+        ['instruction_3', config.instruction_3 || defaultConfig.instruction_3],
+        ['button_text', config.button_text || defaultConfig.button_text]
+      ]);
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c55fa53f0ad9d7d',t:'MTc2OTY2MDg1NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
